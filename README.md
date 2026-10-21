@@ -1,371 +1,208 @@
-# Syslog
-C++ system log analyzer for parsing, searching, filtering, statistics, and performance analysis.
+# SysLog
 
-The project focuses on practical C++ and software engineering concepts including file I/O, parsing, data structures, algorithms, testing, error handling, CMake, and performance analysis.
+**Find the signal in your system logs.**
 
-> **Status:** In Development
+SysLog is a **C++-first log analysis project** evolving toward an AI-assisted investigation platform for developers, IT teams, and smaller engineering organizations. The intended product combines a local command-line analysis engine, a hosted dashboard, evidence-linked incident summaries, and controlled AI-agent integrations.
 
-## Features
+> **Status: Architecture / project foundation.** The current GitHub repository contains a README only. The C++ engine, CLI, Go API, web application, MCP tools, AI investigator, and hosted SaaS are **planned, not yet implemented**. No live demo or tested installation is available.
 
-Planned core functionality includes:
+[Architecture proposal](docs/ARCHITECTURE.md) · [Engineering principles](#engineering-principles) · [Development roadmap](#development-roadmap)
 
-- Read and process system log files
-- Parse log entries into structured data
-- Identify errors, warnings, requests, and other event types
-- Count and summarize log events
-- Search log entries
-- Filter entries by relevant fields
-- Identify frequently occurring errors
-- Generate useful log statistics
-- Handle malformed or invalid input safely
-- Test important application behavior
-- Measure performance on increasingly large datasets
+## Why SysLog?
 
-## Tech Stack
+Every server and application leaves a trail of events. When an incident occurs, engineers may have to sift through enormous quantities of text to find the first relevant error, group repeated failures, and reconstruct what happened. Enterprise observability suites are powerful, but smaller teams may want a simpler path from **raw logs to an explainable investigation**.
 
-- **C++**
-- **C++ Standard Library**
-- **CMake**
-- **Git / GitHub**
-- **C++ testing tools** — to be selected during the testing phase
+SysLog aims to help developers:
 
-## Project Structure
+- Read and categorize supported log formats without manual scanning.
+- Filter records by severity, time, keyword, and source.
+- Find repeated errors and suspicious event patterns.
+- Compare event windows before and after an incident or deployment.
+- Use AI to **summarize evidence**, without inventing a proven root cause.
+- Keep sensitive log processing local when the hosted service is not needed.
 
-```text
-SysLog/
-├── CMakeLists.txt
-├── README.md
-├── .gitignore
-│
-├── src/
-│   └── main.cpp
-│
-├── include/
-│
-├── tests/
-│
-├── data/
-│   └── samples/
-│
-└── docs/
-```
+The product is **not** positioned as a replacement for every feature in major observability platforms.
 
-### Directories
+## Who is it for?
 
-**`src/`**  
-Contains C++ implementation files.
+- Developers debugging applications and services.
+- IT technicians investigating local or server logs.
+- Homelab operators who want a lightweight local CLI.
+- Smaller DevOps teams looking for incident summaries and shared investigation history.
 
-**`include/`**  
-Contains project header files.
+## Planned product workflow
 
-**`tests/`**  
-Contains automated tests.
+1. Collect or import a supported log file.
+2. Parse it into structured events using the C++ engine.
+3. Normalize timestamps, severity and source fields where format permits.
+4. Group recurring messages and search for relevant event sequences.
+5. Review a timeline and supporting raw-event evidence.
+6. Optionally request an AI explanation of the selected evidence.
+7. Export an investigation report or share it within an authorized workspace.
 
-**`data/samples/`**  
-Contains sample log files used during development and testing.
+**Root cause is a hypothesis until verified.** Correlated timestamps alone do not prove causation.
 
-**`docs/`**  
-Contains additional technical documentation when needed.
+## Feature status
 
-Generated build files belong in `build/` and are excluded from version control.
+| Capability | Intended outcome | Stage |
+| --- | --- | --- |
+| C++ log parser | Parse one explicitly documented format with malformed-line handling | Planned first milestone |
+| Local CLI | Analyze, filter and summarize files | Planned core |
+| Error clustering | Group repeated or normalized event messages | Planned core |
+| Structured output | JSON summaries for other tools | Planned core |
+| Tests and benchmarks | Validate parsing correctness and measured performance | Planned core |
+| Go API | Expose validated log analysis and incident resources | Planned SaaS |
+| React dashboard | Search, severity charts, timelines and evidence inspection | Planned SaaS |
+| AI incident summaries | Explain relevant events with citations and uncertainty | Planned beta |
+| MCP tools and SDK | Agent-accessible investigation with scoped credentials | Planned beta |
+| Multi-tenant ingestion | Hosted log intake, retention and usage controls | Future SaaS |
+| Live alerts and advanced correlation | Operational integrations at higher scale | Future research |
 
-## Planned Architecture
+## Example investigation (illustrative)
 
-SysLog follows a simple processing pipeline:
+Consider a service that produces:
 
 ```text
-Log File
-   │
-   ▼
-File Input
-   │
-   ▼
-Parser
-   │
-   ▼
-Structured Log Entries
-   │
-   ├────► Search
-   │
-   ├────► Filtering
-   │
-   └────► Analysis
-              │
-              ▼
-          Statistics
+2026-10-19T10:14:21Z INFO  auth login successful
+2026-10-19T10:14:24Z ERROR db connection failed
+2026-10-19T10:14:25Z ERROR db connection failed
+2026-10-19T10:14:26Z WARN  payments request timed out
 ```
 
-The architecture will evolve as the requirements of each component become clearer.
+A future SysLog report could count repeated errors, show their position on a timeline, identify the likely relationship worth investigating, and link each conclusion to the original lines. These example records are fictional and **are not proof of working parsing or AI behavior**.
 
-The project intentionally avoids unnecessary abstractions and external dependencies.
+## Proposed architecture
 
-## Functional Requirements
+**C++ remains the core parsing engine.** A later Go API coordinates authorized jobs, storage and cloud workflows, while the browser provides a UI for investigation.
 
-### File Processing
-
-SysLog will:
-
-- Accept log files as input
-- Detect files that cannot be opened
-- Read log entries safely
-- Handle empty files
-- Handle malformed input without crashing
-
-### Log Parsing
-
-Raw log entries will be converted into structured data containing the fields required for analysis.
-
-The exact supported log format will be defined during development.
-
-Potential event categories include:
-
-```text
-INFO
-WARNING
-ERROR
-REQUEST
+```mermaid
+flowchart TD
+    File[Local log files] --> CLI[C++ parser library + CLI]
+    CLI --> Output[Local JSON and summaries]
+    Agent[Compatible AI client] --> MCP[MCP adapter]
+    UI[React / Next.js dashboard] --> API[Go API]
+    MCP --> API
+    API --> Jobs[Bounded ingestion & analysis jobs]
+    Jobs --> CPP[C++ parsing engine]
+    CPP --> Store[(Log store + metadata)]
+    API --> Store
+    API --> AI[Optional AI investigator]
 ```
 
-### Analysis
+The C++ engine should also be useful **without any hosted SaaS, AI service, or user account**. In the first release the CLI will process local files; hosted ingestion comes later.
 
-SysLog will calculate information such as:
+[Detailed architecture proposal](docs/ARCHITECTURE.md)
 
-- Total log entries
-- Error count
-- Warning count
-- Request count
-- Event frequencies
-- Frequently occurring errors
+## Proposed stack
 
-### Search & Filtering
+| Area | Technology | Why |
+| --- | --- | --- |
+| Local analysis | C++20 + Standard Library | Data structures, parsing, explicit performance and memory behavior |
+| Build | CMake | Portable, reproducible native builds |
+| Core tests | CTest + selected C++ test framework | Observable correctness and regressions |
+| Cloud backend | Go | Lightweight services, ingestion coordination and typed APIs |
+| Web frontend | React, TypeScript, Next.js | Search, investigation UI, dashboards |
+| Metadata | PostgreSQL | Workspaces, permissions, incidents and job state |
+| High-volume logs | Object storage initially; specialized log index if justified | Retention and query economics |
+| AI | Model gateway over selected, redacted evidence | Explain event patterns and possible causes |
+| Developer access | REST, SDKs, MCP | Controlled integration with developer workflows |
+| Delivery | Docker, GitHub Actions and monitoring | CI/CD and operational consistency |
 
-Users will be able to locate relevant log entries using criteria such as:
+Only the architecture and README currently exist on GitHub; stack selections are implementation proposals, not existing dependencies.
 
-- Keywords
-- Event type
-- Severity
-- Message contents
-- Time or time range where supported
+## Getting started
 
-### Error Analysis
-
-SysLog will identify recurring errors and determine which problems appear most frequently within a dataset.
-
-### Performance Analysis
-
-After the core implementation is correct and tested, SysLog will measure processing performance using increasingly large datasets.
-
-Performance analysis may include:
-
-- File processing time
-- Search performance
-- Algorithmic complexity
-- Data structure performance
-- Memory considerations
-
-## Engineering Principles
-
-Development follows several core principles:
-
-1. **Correctness before optimization**
-2. **Standard C++ before unnecessary dependencies**
-3. **Simple designs before complex abstractions**
-4. **Test observable behavior**
-5. **Measure performance before optimizing**
-6. **Choose data structures based on requirements**
-7. **Handle invalid input predictably**
-8. **Keep components focused on clear responsibilities**
-
-Performance work follows:
-
-```text
-Implement
-   ↓
-Verify
-   ↓
-Test
-   ↓
-Measure
-   ↓
-Identify Bottlenecks
-   ↓
-Optimize
-   ↓
-Measure Again
-```
-
-## Development Roadmap
-
-### Milestone 1 — Project Foundation
-
-- [ ] Create repository structure
-- [ ] Initialize Git repository
-- [ ] Create minimal C++ executable
-- [ ] Configure CMake
-- [ ] Verify clean build workflow
-
-### Milestone 2 — File Input
-
-- [ ] Add sample log data
-- [ ] Open log files
-- [ ] Handle file-open failures
-- [ ] Read file contents
-- [ ] Process files line-by-line
-- [ ] Handle empty files
-- [ ] Separate file-loading responsibilities
-
-### Milestone 3 — Log Parsing
-
-- [ ] Define supported log format
-- [ ] Identify required fields
-- [ ] Design log-entry representation
-- [ ] Parse individual entries
-- [ ] Identify event types
-- [ ] Validate entries
-- [ ] Handle malformed entries
-- [ ] Parse complete files
-
-### Milestone 4 — Data Structures & Analysis
-
-- [ ] Store parsed entries
-- [ ] Count total events
-- [ ] Count events by type
-- [ ] Count errors
-- [ ] Count warnings
-- [ ] Count requests
-- [ ] Generate analysis summary
-
-### Milestone 5 — Search & Filtering
-
-- [ ] Implement keyword search
-- [ ] Search by event type
-- [ ] Filter by severity
-- [ ] Combine useful filters
-- [ ] Display matching entries
-- [ ] Handle searches with no results
-- [ ] Evaluate time-based filtering
-
-### Milestone 6 — Statistics & Error Analysis
-
-- [ ] Calculate event frequencies
-- [ ] Count unique errors
-- [ ] Identify common errors
-- [ ] Rank frequent events
-- [ ] Generate statistics summary
-- [ ] Handle missing data categories
-
-### Milestone 7 — Command-Line Interface
-
-- [ ] Design CLI workflow
-- [ ] Accept log-file paths
-- [ ] Add analysis commands
-- [ ] Add search commands
-- [ ] Add filtering commands
-- [ ] Add help output
-- [ ] Handle invalid commands
-
-Potential command structure:
+You can clone the documentation-only project:
 
 ```bash
-syslog analyze sample.log
+git clone https://github.com/Andrez-Dev01/Syslog.git
+cd Syslog
 ```
+
+There is **not yet a `CMakeLists.txt`, `src/` directory, executable, or test suite** in the remote repository. Build, install and CLI commands will be published after the foundational implementation is committed and verified.
+
+### Planned CLI interface (not runnable yet)
 
 ```bash
-syslog search sample.log "connection failed"
+# Proposed UX only; no syslogctl executable exists yet
+syslogctl analyze ./sample.log
+syslogctl search ./sample.log --severity error
+syslogctl report ./sample.log --format json
 ```
 
-The final CLI syntax will be determined during implementation.
+`syslogctl` is a proposed command name to avoid ambiguity with Unix systems' existing `syslog` terminology. The final CLI interface will be decided during implementation.
 
-### Milestone 8 — Testing & Reliability
+## AI, MCP and developer platform — planned
 
-- [ ] Select testing framework
-- [ ] Integrate testing with CMake
-- [ ] Test valid parsing
-- [ ] Test malformed input
-- [ ] Test counting
-- [ ] Test searching
-- [ ] Test filtering
-- [ ] Test edge cases
+The first AI capability will be **evidence-linked incident summarization**. Models will receive a scoped, limited set of redacted log events and must identify uncertainty. No autonomous remediation, shell execution, or privileged infrastructure actions are part of the initial release.
 
-### Milestone 9 — Performance
+Candidate read-only MCP tools:
 
-- [ ] Establish performance baseline
-- [ ] Create larger datasets
-- [ ] Measure processing time
-- [ ] Measure search performance
-- [ ] Analyze algorithm complexity
-- [ ] Identify bottlenecks
-- [ ] Evaluate optimizations
-- [ ] Compare before/after performance
-- [ ] Document results
+| Tool | Proposed behavior |
+| --- | --- |
+| `search_logs` | Query authorized indexed event records |
+| `get_error_clusters` | Retrieve recurring error groups and counts |
+| `summarize_incident` | Explain a selected incident based on included evidence |
+| `compare_deployments` | Compare approved event windows with version metadata, when available |
 
-### Milestone 10 — Project Finalization
+The CLI and the SaaS API should use the **same C++ parsing contract** so that the same log data produces compatible structured results.
 
-- [ ] Review project architecture
-- [ ] Clean up implementation
-- [ ] Review compiler warnings
-- [ ] Run complete test suite
-- [ ] Verify clean CMake build
-- [ ] Complete documentation
-- [ ] Document performance findings
-- [ ] Add usage examples
-- [ ] Perform final repository review
+## Engineering principles
 
-## Build
+1. **Correctness before optimization.** Define formats and test malformed input.
+2. **Streaming and bounded memory.** Avoid assuming an entire large file fits in RAM.
+3. **Evidence over speculation.** Keep original event references alongside summaries.
+4. **Measure before optimizing.** Benchmark representative files and report real results.
+5. **Least privilege.** Processing logs must not require unnecessary machine or cloud access.
+6. **Local-first by default.** Never upload log content automatically from the CLI.
+7. **Stable parsing contracts.** The CLI, API, and AI pipeline share typed event schemas.
+8. **Realistic failure handling.** Timeouts, corrupt files, unusual encodings and partial records require explicit behavior.
 
-SysLog uses CMake as its build system.
+## Security and privacy
 
-Detailed build instructions will be added as the initial CMake configuration is completed.
+Logs may contain tokens, passwords, customer identifiers, stack traces, and sensitive infrastructure details. Planned safeguards include:
 
-## Testing
+- Local-only processing unless a user explicitly configures cloud upload.
+- Redaction before cloud storage or external AI use, with visible failure/coverage limitations.
+- File size, decompression, memory, CPU and execution-time limits.
+- Tenant-scoped authorization, retention and deletion for hosted data.
+- Strictly read-only first-generation MCP tools.
+- Safe handling of log messages as untrusted input (including prompt-injection attempts).
+- Dependency scanning, native code sanitizers, fuzzing, and secret scanning in CI.
 
-Automated testing will be introduced as testable application behavior is implemented.
+These safeguards are **not implemented yet**, and the proposed platform should not be used for sensitive production logs until the necessary controls and audits exist.
 
-Tests will focus on important observable behavior including:
+## Testing and performance plan
 
-- Parsing
-- Input validation
-- Event counting
-- Searching
-- Filtering
-- Statistical calculations
-- Error handling
+The first C++ suite should test parsing, timestamp and severity handling, filtering, empty files, malformed lines, encodings and resource limits. Add CTest, compiler warnings, sanitizers and fuzz tests where supported. Benchmark throughput and peak memory on representative datasets and publish the methodology before making any speed claims.
 
-## Performance
+## Development roadmap
 
-Optimization is intentionally deferred until the core application is correct and tested.
+- [ ] **S0 — Foundation:** CMake, minimal executable, parser library interface, test harness, examples.
+- [ ] **S1 — Parsing:** One documented log format, safe errors, structured event model.
+- [ ] **S2 — CLI analysis:** Filtering, frequency counts, JSON output, reproducible fixtures.
+- [ ] **S3 — Reliability:** Streaming behavior, sanitizers, fuzzing and performance baselines.
+- [ ] **S4 — API:** Go service wrapping a stable native processing boundary, auth and job execution.
+- [ ] **S5 — Web:** Log search, incident detail, charts, history and accessible evidence viewer.
+- [ ] **S6 — AI:** Redacted evidence retrieval, evaluation cases and incident summaries.
+- [ ] **S7 — SaaS beta:** Secure tenant isolation, retention, monitoring, MCP and usage quotas.
+- [ ] **S8 — Business validation:** Pilot users, billing research and production hardening.
 
-Performance changes should be supported by measurements rather than assumptions.
+Do not mark milestones complete based on proposed docs or generated code that has not been tested.
 
-The project will evaluate both:
+## Documentation
 
-- **Time complexity**
-- **Space complexity**
+- [Architecture proposal](docs/ARCHITECTURE.md) — component boundaries, parsing contracts, storage and security.
+- Future: format specification, CLI reference, performance benchmarks, threat model, ADRs and deployment documentation.
 
-when relevant to engineering decisions.
+## Contributing
 
-## Future Enhancements
-
-Features outside the initial project scope may include:
-
-- Support for multiple log formats
-- Regular-expression searching
-- JSON output
-- CSV export
-- Configuration files
-- Streaming large log files
-- Memory profiling
-- Parallel processing
-- Real-time log monitoring
-
-These features are considered optional and will not take priority over the core project.
-
-## Project Status
-
-**Current Phase:** Project Foundation
-
-The initial focus is establishing the repository structure, CMake build system, and minimal C++ executable before implementing log-processing functionality.
+Project architecture is still being defined. Bug reports, log format proposals, benchmark ideas and code reviews can be discussed through GitHub. Coordinate before implementing a new parser or changing the event format; a formal contributor guide will follow the first working foundation.
 
 ## License
 
-A license will be selected before the project is publicly distributed.
+**No license is currently included in the repository.** A public repository is not automatically open source for reuse. A license and contribution terms will be selected before inviting external code submissions.
+
+---
+
+**SysLog's goal:** help technical teams move from raw events to understandable, verifiable incident evidence.
