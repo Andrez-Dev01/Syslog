@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: gcc, cxx: g++, sanitize: "OFF" }
+          - { name: clang + sanitizers, cxx: clang++, sanitize: "ON" }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DSYSLOG_SANITIZE=${{ matrix.sanitize }}
+      - run: cmake --build build --parallel
+      - run: ctest --test-dir build --output-on-failure

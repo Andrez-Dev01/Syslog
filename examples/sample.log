@@ -1,0 +1,4 @@
+2026-10-19T10:14:21Z INFO  auth login successful
+2026-10-19T10:14:24Z ERROR db connection failed
+2026-10-19T10:14:25Z ERROR db connection failed
+2026-10-19T10:14:26Z WARN  payments request timed out
