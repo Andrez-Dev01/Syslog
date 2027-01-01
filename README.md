@@ -66,3 +66,7 @@ The exact rules are in [the log format](docs/LOG_FORMAT.md).
 
 Ideas beyond v0.1, including a web dashboard and AI summaries, are in
 [the long-term vision](docs/VISION.md).
+
+## License
+
+[MIT](LICENSE)
